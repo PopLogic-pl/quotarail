@@ -116,6 +116,8 @@ private final class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate 
         for (index, account) in accounts.enumerated() {
             let quotas = store.freshQuotas(account)
             let value = MenuBarReadout.value(for: account, quotas: quotas)
+            let displayValue = !store.showsPercentInMenuBar && value.hasSuffix("%")
+                ? String(value.dropLast()) : value
             if index > 0 {
                 title.append(NSAttributedString(string: " · ", attributes: [
                     .font: small, .foregroundColor: NSColor.secondaryLabelColor
@@ -133,7 +135,7 @@ private final class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate 
                 title.append(NSAttributedString(string: account.abbreviation, attributes: [.font: small]))
             }
             title.append(NSAttributedString(string: " ", attributes: [.font: small]))
-            title.append(NSAttributedString(string: value, attributes: [.font: figures]))
+            title.append(NSAttributedString(string: displayValue, attributes: [.font: figures]))
             let badge = badges[account.id].map { "\($0) · " } ?? ""
             let identity = badge + account.provider.name + ", " + account.name + " (" + account.abbreviation + ")"
             let detail = quotas.map { tr("%@: %@ remaining", $0.title, $0.value) }.joined(separator: ", ")

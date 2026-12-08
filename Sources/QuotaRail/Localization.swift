@@ -8,5 +8,5 @@ func tr(_ key: String, _ arguments: CVarArg...) -> String {
 let appLocale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
 
 enum AppInfo {
-    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.2"
+    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.3"
 }

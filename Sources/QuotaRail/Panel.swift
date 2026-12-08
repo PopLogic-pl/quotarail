@@ -128,6 +128,10 @@ struct Panel: View {
                     .foregroundStyle(Palette.secondary)
                     .lineLimit(1)
                 Spacer()
+                Toggle(tr("Show % in menu bar"), isOn: $store.showsPercentInMenuBar)
+                    .toggleStyle(.checkbox)
+                    .controlSize(.small)
+                    .font(.system(size: 11))
                 IconButton(symbol: "arrow.clockwise", title: tr("Refresh now")) {
                     Task { await store.refresh() }
                 }

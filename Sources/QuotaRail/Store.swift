@@ -10,6 +10,9 @@ final class Store: ObservableObject {
     @Published private(set) var now = Date()
     @Published private(set) var lastRefresh: Date?
     @Published var filter: AccountFilter = .all
+    @Published var showsPercentInMenuBar: Bool {
+        didSet { defaults.set(showsPercentInMenuBar, forKey: "showsPercentInMenuBar") }
+    }
     private let defaults: UserDefaults
     private var rerun = false
     private var revisions: [UUID: UUID] = [:]
@@ -17,6 +20,7 @@ final class Store: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        showsPercentInMenuBar = defaults.object(forKey: "showsPercentInMenuBar") as? Bool ?? true
         if let data = defaults.data(forKey: defaultsKey),
            let saved = try? JSONDecoder().decode([SavedAccount].self, from: data) {
             accounts = saved.compactMap(\.value)

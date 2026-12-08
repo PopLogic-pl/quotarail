@@ -124,3 +124,4 @@
 "Use a separate token for each account with this provider." = "Każde konto tej usługi musi używać osobnego tokenu.";
 "Use your Copilot CLI or GitHub CLI (gh) sign-in. You can also provide a token with Copilot access." = "Użyj lokalnego logowania Copilot CLI lub GitHub CLI (gh). Możesz też podać token z dostępem do Copilota.";
 "Waiting for first reading" = "Czeka na odczyt";
+"Show % in menu bar" = "Pokaż % na pasku";

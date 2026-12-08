@@ -124,3 +124,4 @@
 "Use a separate token for each account with this provider." = "Use a separate token for each account with this provider.";
 "Use your Copilot CLI or GitHub CLI (gh) sign-in. You can also provide a token with Copilot access." = "Use your Copilot CLI or GitHub CLI (gh) sign-in. You can also provide a token with Copilot access.";
 "Waiting for first reading" = "Waiting for first reading";
+"Show % in menu bar" = "Show % in menu bar";
