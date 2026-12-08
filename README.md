@@ -36,7 +36,9 @@ QuotaRail keeps account settings on your Mac and stores tokens you paste in macO
 
 ## Read the menu bar
 
-Each number shows the percentage **remaining**. A slash separates two quota windows or pools. Click the bar to see their names and reset times. Use the account settings to pick which accounts appear in the bar.
+Each provider icon sits next to its **remaining** percentage. Numbered badges match accounts from the same provider to their cards. A slash separates two quota windows or pools. Use the account settings to pick which accounts appear in the bar.
+
+Click the bar for reset countdowns. Weekly quotas also show the weekday and time. Cursor shows the date and time of its monthly reset.
 
 - **Claude Code** shows the weekly quota and Fable where the default profile reports it. Separate profiles show 5-hour and weekly quotas.
 - **Codex** shows its primary quota. **Cursor** shows Cursor models and external models when those pools are available.

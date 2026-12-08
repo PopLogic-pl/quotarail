@@ -26,6 +26,17 @@ enum MenuBarReadout {
         }.map(\.element)
     }
 
+    static func badges(for accounts: [Account]) -> [UUID: Int] {
+        let grouped = Dictionary(grouping: accounts, by: \.provider)
+        var badges: [UUID: Int] = [:]
+        for group in grouped.values where group.count > 1 {
+            for (index, account) in group.enumerated() {
+                badges[account.id] = index + 1
+            }
+        }
+        return badges
+    }
+
     static func value(for account: Account, quotas: [Quota]) -> String {
         func quota(_ id: String) -> Quota? { quotas.first { $0.id == id } }
         let weekly = quota("seven_day")

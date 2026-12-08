@@ -90,7 +90,7 @@ final class Store: ObservableObject {
         }
         guard (1...6).contains(account.abbreviation.count),
               account.abbreviation.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" }) else {
-            throw ReadError.setup(tr("Use 1 to 6 letters, digits, or hyphens for the menu bar label."))
+            throw ReadError.setup(tr("Use 1 to 6 letters, digits, or hyphens for the account label."))
         }
         let other = accounts.filter { $0.id != account.id && $0.provider == account.provider }
         if let max = account.provider.maxAccounts, other.count >= max {
@@ -98,7 +98,7 @@ final class Store: ObservableObject {
         }
         guard !account.pinned || !pinned.contains(where: { $0.id != account.id &&
             $0.abbreviation.caseInsensitiveCompare(account.abbreviation) == .orderedSame
-        }) else { throw ReadError.setup(tr("Choose a different menu bar label for each pinned account.")) }
+        }) else { throw ReadError.setup(tr("Choose a different label for each pinned account.")) }
         let old = accounts.first { $0.id == account.id }
         let newToken = token.trimmed
         if !newToken.isEmpty && newToken.rangeOfCharacter(from: .controlCharacters) != nil {

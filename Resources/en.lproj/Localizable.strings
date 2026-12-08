@@ -9,6 +9,7 @@
 "5 hr" = "5 hr";
 "7 days" = "7 days";
 "Account %lld" = "Account %lld";
+"Account label" = "Account label";
 "Account name" = "Account name";
 "Account settings" = "Account settings";
 "Add account" = "Add account";
@@ -28,7 +29,7 @@
 "Check your gh sign-in and Copilot access." = "Check your gh sign-in and Copilot access.";
 "Check your sign-in or token permissions." = "Check your sign-in or token permissions.";
 "Checked · %@" = "Checked · %@";
-"Choose a different menu bar label for each pinned account." = "Choose a different menu bar label for each pinned account.";
+"Choose a different label for each pinned account." = "Choose a different label for each pinned account.";
 "Choose a provider to track its quotas." = "Choose a provider to track its quotas.";
 "Choose a separate source for each account." = "Choose a separate source for each account.";
 "Choose an agent and set its quota source." = "Choose an agent and set its quota source.";
@@ -70,7 +71,6 @@
 "Leave both fields blank to use your Cursor sign-in. For a second account, choose its own profile file or enter its WorkosCursorSessionToken." = "Leave both fields blank to use your Cursor sign-in. For a second account, choose its own profile file or enter its WorkosCursorSessionToken.";
 "Leave the folder blank to use your default Claude Code profile. For another account, choose its CLAUDE_CONFIG_DIR folder, such as ~/.claude-work. The status line can supply limits if the CLI cannot." = "Leave the folder blank to use your default Claude Code profile. For another account, choose its CLAUDE_CONFIG_DIR folder, such as ~/.claude-work. The status line can supply limits if the CLI cannot.";
 "Limit" = "Limit";
-"Menu bar label" = "Menu bar label";
 "Models" = "Models";
 "New account" = "New account";
 "No pinned accounts" = "No pinned accounts";
@@ -81,8 +81,8 @@
 "Pin an account in its settings." = "Pin an account in its settings.";
 "Pinned" = "Pinned";
 "Plan limit" = "Plan limit";
-"Primary" = "Primary";
 "Primary limit" = "Primary limit";
+"Primary" = "Primary";
 "Quit QuotaRail" = "Quit QuotaRail";
 "Quota source" = "Quota source";
 "QuotaRail did not recognize the Copilot CLI response." = "QuotaRail did not recognize the Copilot CLI response.";
@@ -97,7 +97,8 @@
 "Remove control characters from the token." = "Remove control characters from the token.";
 "Remove saved token" = "Remove saved token";
 "Remove the account “%@”?" = "Remove the account “%@”?";
-"Resets %@" = "Resets %@";
+"Resets in %@" = "Resets in %@";
+"Resets in under a minute" = "Resets in under a minute";
 "Run claude auth login with CLAUDE_CONFIG_DIR set to this profile." = "Run claude auth login with CLAUDE_CONFIG_DIR set to this profile.";
 "Run claude auth login." = "Run claude auth login.";
 "Save" = "Save";
@@ -116,12 +117,10 @@
 "The request timed out." = "The request timed out.";
 "This plan did not return a percentage limit." = "This plan did not return a percentage limit.";
 "This provider supports up to two accounts." = "This provider supports up to two accounts.";
-"Today %@" = "Today %@";
 "Token saved in Keychain" = "Token saved in Keychain";
-"Tomorrow %@" = "Tomorrow %@";
 "Update agy to version 1.1.11 or later." = "Update agy to version 1.1.11 or later.";
 "Update Claude Code to read limits from the CLI." = "Update Claude Code to read limits from the CLI.";
-"Use 1 to 6 letters, digits, or hyphens for the menu bar label." = "Use 1 to 6 letters, digits, or hyphens for the menu bar label.";
+"Use 1 to 6 letters, digits, or hyphens for the account label." = "Use 1 to 6 letters, digits, or hyphens for the account label.";
 "Use a separate token for each account with this provider." = "Use a separate token for each account with this provider.";
 "Use your Copilot CLI or GitHub CLI (gh) sign-in. You can also provide a token with Copilot access." = "Use your Copilot CLI or GitHub CLI (gh) sign-in. You can also provide a token with Copilot access.";
 "Waiting for first reading" = "Waiting for first reading";

@@ -10,7 +10,7 @@ cp Scripts/Info.plist "$app/Contents/Info.plist"
 ditto Resources "$app/Contents/Resources"
 xcrun swiftc -target "$(uname -m)-apple-macosx13.0" -swift-version 5 \
     -module-cache-path "$cache" -parse-as-library -lsqlite3 \
-    Sources/QuotaRail/{CLI,Localization,MenuBarReadout,Models,QuotaParsers,Store,Usage}.swift Tests/Smoke.swift \
+    Sources/QuotaRail/{CLI,Localization,MenuBarReadout,Models,QuotaParsers,QuotaReset,Store,Usage}.swift Tests/Smoke.swift \
     -o "$app/Contents/MacOS/QuotaRail"
 for language in en pl; do
     "$app/Contents/MacOS/QuotaRail" -AppleLanguages "($language)" "$language"

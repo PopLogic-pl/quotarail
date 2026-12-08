@@ -67,7 +67,8 @@ struct Panel: View {
     }
 
     private var overview: some View {
-        VStack(spacing: 0) {
+        let badges = MenuBarReadout.badges(for: store.pinned)
+        return VStack(spacing: 0) {
             header
             if !store.accounts.isEmpty {
                 HStack(spacing: 7) {
@@ -105,7 +106,8 @@ struct Panel: View {
                         ForEach(store.visible) { account in
                             AccountCard(account: account, quotas: store.quotas(account),
                                         reading: store.readings[account.id], error: store.errors[account.id],
-                                        pending: store.pending.contains(account.id), now: store.now) {
+                                        pending: store.pending.contains(account.id), now: store.now,
+                                        badge: badges[account.id]) {
                                 page = .edit(account, false)
                             }
                         }
@@ -235,6 +237,7 @@ private struct AccountCard: View {
     let error: String?
     let pending: Bool
     let now: Date
+    let badge: Int?
     let edit: () -> Void
 
     var body: some View {
@@ -251,14 +254,14 @@ private struct AccountCard: View {
                         .lineLimit(1)
                 }
                 Spacer()
-                if account.pinned {
-                    Text(account.abbreviation)
+                if let badge {
+                    Text(String(badge))
                         .font(.system(size: 10, weight: .semibold, design: .monospaced))
                         .foregroundStyle(Palette.secondary)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 4)
                         .background(Palette.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 5))
-                        .accessibilityLabel(tr("In the menu bar: %@", account.abbreviation))
+                        .accessibilityLabel(tr("In the menu bar: %@", String(badge)))
                 }
                 IconButton(symbol: "ellipsis", title: tr("Settings · %@ · %@", account.provider.name, account.name), action: edit)
             }
@@ -273,12 +276,22 @@ private struct AccountCard: View {
                             .help(quota.title)
                         Spacer(minLength: 2)
                         if let reset = quota.reset {
-                            Text(PanelDate.reset(reset, now: now))
-                                .font(.system(size: 10))
-                                .foregroundStyle(Palette.secondary)
-                                .lineLimit(1)
-                                .fixedSize()
-                                .accessibilityLabel(tr("Resets %@", PanelDate.reset(reset, now: now)))
+                            let locale = appLocale
+                            VStack(alignment: .trailing, spacing: 3) {
+                                if let duration = QuotaReset.duration(to: reset, from: now, locale: locale) {
+                                    Text(tr("Resets in %@", duration))
+                                        .foregroundStyle(Palette.text)
+                                } else {
+                                    Text(tr("Resets in under a minute"))
+                                        .foregroundStyle(Palette.text)
+                                }
+                                if let schedule = QuotaReset.schedule(for: quota, locale: locale) {
+                                    Text(schedule)
+                                        .foregroundStyle(Palette.secondary)
+                                }
+                            }
+                            .font(.system(size: 10))
+                            .fixedSize(horizontal: true, vertical: false)
                         }
                         Text(quota.value)
                             .font(.system(size: 19, weight: .semibold, design: .monospaced))
@@ -389,14 +402,6 @@ private enum PanelDate {
 
     static func observation(_ date: Date, now: Date) -> String {
         Calendar.current.isDate(date, inSameDayAs: now) ? time(date) : day(date) + ", " + time(date)
-    }
-
-    static func reset(_ date: Date, now: Date) -> String {
-        let calendar = Calendar.current
-        if calendar.isDate(date, inSameDayAs: now) { return tr("Today %@", time(date)) }
-        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now),
-           calendar.isDate(date, inSameDayAs: tomorrow) { return tr("Tomorrow %@", time(date)) }
-        return day(date) + " · " + time(date)
     }
 
     private static func day(_ date: Date) -> String {

@@ -109,6 +109,7 @@ private final class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate 
         title.append(NSAttributedString(string: "⟦ ", attributes: bracket))
         var descriptions: [String] = []
         let accounts = store.pinned
+        let badges = MenuBarReadout.badges(for: accounts)
         if accounts.isEmpty {
             title.append(NSAttributedString(string: tr("Agents"), attributes: [.font: small]))
         }
@@ -120,9 +121,21 @@ private final class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate 
                     .font: small, .foregroundColor: NSColor.secondaryLabelColor
                 ]))
             }
-            title.append(NSAttributedString(string: account.abbreviation + " ", attributes: [.font: small]))
+            if let mark = MenuBarSymbols.marks[account.provider] {
+                title.append(mark)
+                if let badge = badges[account.id] {
+                    title.append(NSAttributedString(string: String(badge), attributes: [
+                        .font: NSFont.monospacedDigitSystemFont(ofSize: 8, weight: .semibold),
+                        .baselineOffset: 3
+                    ]))
+                }
+            } else {
+                title.append(NSAttributedString(string: account.abbreviation, attributes: [.font: small]))
+            }
+            title.append(NSAttributedString(string: " ", attributes: [.font: small]))
             title.append(NSAttributedString(string: value, attributes: [.font: figures]))
-            let identity = account.provider.name + ", " + account.name
+            let badge = badges[account.id].map { "\($0) · " } ?? ""
+            let identity = badge + account.provider.name + ", " + account.name + " (" + account.abbreviation + ")"
             let detail = quotas.map { tr("%@: %@ remaining", $0.title, $0.value) }.joined(separator: ", ")
             descriptions.append(identity + (detail.isEmpty ? ", " + (store.errors[account.id] ?? tr("No reading")) : ", " + detail))
         }

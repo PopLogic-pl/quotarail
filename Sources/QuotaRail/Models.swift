@@ -32,7 +32,7 @@ enum Provider: String, Codable, CaseIterable, Identifiable, Sendable {
         case .codex: "chevron.left.forwardslash.chevron.right"
         case .claude: "sun.max"
         case .cursor: "cursorarrow"
-        case .copilot: "chevron.left.chevron.right"
+        case .copilot: "eyeglasses"
         case .antigravity: "triangle.fill"
         }
     }
@@ -97,18 +97,24 @@ struct Account: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+enum QuotaCycle: String, Codable, Sendable {
+    case weekly, monthly
+}
+
 struct Quota: Codable, Identifiable, Equatable, Sendable {
     let id: String
     let title: String
     let remaining: Double
     let reset: Date?
+    let cycle: QuotaCycle?
 
-    init?(id: String, title: String, remaining: Double?, reset: Date? = nil) {
+    init?(id: String, title: String, remaining: Double?, reset: Date? = nil, cycle: QuotaCycle? = nil) {
         guard let remaining, remaining.isFinite else { return nil }
         self.id = id
         self.title = title
         self.remaining = max(0, min(100, remaining))
         self.reset = reset
+        self.cycle = cycle
     }
 
     var value: String {

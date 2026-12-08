@@ -21,11 +21,12 @@ enum QuotaParsers {
             let qualifier = key == "codex" ? "" : (bucket["limitName"] as? String ?? key) + " · "
             var values = ["primary", "secondary"].compactMap { windowKey -> Quota? in
                 guard let window = bucket[windowKey] as? JSON else { return nil }
-                let label = duration(number(window["windowDurationMins"])) ??
+                let minutes = number(window["windowDurationMins"])
+                let label = duration(minutes) ??
                     (windowKey == "primary" ? tr("Primary limit") : tr("Secondary limit"))
                 return Quota(id: key + "-" + windowKey, title: qualifier + label,
                              remaining: number(window["usedPercent"]).map { 100 - $0 },
-                             reset: epoch(window["resetsAt"]))
+                             reset: epoch(window["resetsAt"]), cycle: minutes == 10_080 ? .weekly : nil)
             }
             if let spend = bucket["individualLimit"] as? JSON,
                let quota = Quota(id: key + "-spend", title: qualifier + tr("Individual budget"),
@@ -44,7 +45,7 @@ enum QuotaParsers {
             guard let item = windows[key] else { return nil }
             return Quota(id: key, title: label,
                          remaining: number(item["used_percentage"]).map { 100 - $0 },
-                         reset: epoch(item["resets_at"]))
+                         reset: epoch(item["resets_at"]), cycle: key == "seven_day" ? .weekly : nil)
         }
         return try reading(quotas)
     }
@@ -64,6 +65,7 @@ enum QuotaParsers {
             let name = (scope?["model"] as? JSON)?["display_name"] as? String
                 ?? (scope?["surface"] as? JSON)?["display_name"] as? String
             let isSession = kind == "session" || item["group"] as? String == "session"
+            let isWeekly = !isSession && (kind?.hasPrefix("weekly") == true || item["group"] as? String == "weekly" || name != nil)
             let label: String
             if let name {
                 label = (isSession ? tr("5 hr") : tr("7 days")) + " · " + name
@@ -78,7 +80,7 @@ enum QuotaParsers {
             else if !isSession && name?.localizedCaseInsensitiveContains("Fable") == true { id = "fable-weekly" }
             else { id = String(index) }
             return Quota(id: id, title: label, remaining: number(item["percent"]).map { 100 - $0 },
-                         reset: isoDate(item["resets_at"]) ?? epoch(item["resets_at"]))
+                         reset: isoDate(item["resets_at"]) ?? epoch(item["resets_at"]), cycle: isWeekly ? .weekly : nil)
         }
         return try reading(quotas)
     }
@@ -93,9 +95,9 @@ enum QuotaParsers {
         let total = number(plan["totalPercentUsed"]).map { 100 - $0 }
             ?? percentRemaining(limit: plan["limit"], remaining: plan["remaining"], used: plan["used"])
         return try reading([
-            Quota(id: "total", title: tr("Plan limit"), remaining: total, reset: reset),
-            Quota(id: "auto", title: tr("Cursor models"), remaining: number(plan["autoPercentUsed"]).map { 100 - $0 }, reset: reset),
-            Quota(id: "api", title: tr("External models"), remaining: number(plan["apiPercentUsed"]).map { 100 - $0 }, reset: reset)
+            Quota(id: "total", title: tr("Plan limit"), remaining: total, reset: reset, cycle: .monthly),
+            Quota(id: "auto", title: tr("Cursor models"), remaining: number(plan["autoPercentUsed"]).map { 100 - $0 }, reset: reset, cycle: .monthly),
+            Quota(id: "api", title: tr("External models"), remaining: number(plan["apiPercentUsed"]).map { 100 - $0 }, reset: reset, cycle: .monthly)
         ].compactMap { $0 })
     }
 
@@ -156,7 +158,8 @@ enum QuotaParsers {
                 default: item["name"] as? String ?? tr("Limit")
                 }
                 return Quota(id: id, title: name + " · " + label,
-                             remaining: fraction * 100, reset: isoDate(item["reset_time"]))
+                             remaining: fraction * 100, reset: isoDate(item["reset_time"]),
+                             cycle: window == "weekly" ? .weekly : nil)
             }
         }
         return try reading(quotas)

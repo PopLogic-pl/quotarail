@@ -9,6 +9,7 @@
 "5 hr" = "5 godz.";
 "7 days" = "7 dni";
 "Account %lld" = "Konto %lld";
+"Account label" = "Skrót konta";
 "Account name" = "Nazwa konta";
 "Account settings" = "Ustawienia konta";
 "Add account" = "Dodaj konto";
@@ -28,7 +29,7 @@
 "Check your gh sign-in and Copilot access." = "Sprawdź logowanie gh i dostęp konta do GitHub Copilot.";
 "Check your sign-in or token permissions." = "Sprawdź logowanie lub uprawnienia tokenu.";
 "Checked · %@" = "Sprawdzono · %@";
-"Choose a different menu bar label for each pinned account." = "Wybierz inny skrót dla każdego przypiętego konta.";
+"Choose a different label for each pinned account." = "Wybierz inny skrót dla każdego przypiętego konta.";
 "Choose a provider to track its quotas." = "Wybierz usługę, której limity chcesz widzieć.";
 "Choose a separate source for each account." = "Każde konto wymaga osobnego źródła.";
 "Choose an agent and set its quota source." = "Wybierz agenta i skonfiguruj źródło limitów.";
@@ -70,7 +71,6 @@
 "Leave both fields blank to use your Cursor sign-in. For a second account, choose its own profile file or enter its WorkosCursorSessionToken." = "Puste pola używają lokalnego logowania Cursor. Dla drugiego konta podaj osobny plik profilu lub token WorkosCursorSessionToken.";
 "Leave the folder blank to use your default Claude Code profile. For another account, choose its CLAUDE_CONFIG_DIR folder, such as ~/.claude-work. The status line can supply limits if the CLI cannot." = "Odczyt używa zalogowanego Claude CLI. Puste pole wybiera konto domyślne. Dla osobnego konta wpisz jego katalog, np. ~/.claude-work. Statusline jest źródłem zapasowym.";
 "Limit" = "Limit";
-"Menu bar label" = "Skrót na pasku";
 "Models" = "Modele";
 "New account" = "Nowe konto";
 "No pinned accounts" = "Brak przypiętych kont";
@@ -81,8 +81,8 @@
 "Pin an account in its settings." = "Przypnij konto w jego ustawieniach.";
 "Pinned" = "Przypięte";
 "Plan limit" = "Limit planu";
-"Primary" = "Główne";
 "Primary limit" = "Limit podstawowy";
+"Primary" = "Główne";
 "Quit QuotaRail" = "Zakończ QuotaRail";
 "Quota source" = "Źródło limitów";
 "QuotaRail did not recognize the Copilot CLI response." = "Copilot CLI zwrócił nierozpoznaną odpowiedź.";
@@ -97,7 +97,8 @@
 "Remove control characters from the token." = "Token nie może zawierać znaków sterujących.";
 "Remove saved token" = "Usuń zapisany token";
 "Remove the account “%@”?" = "Usunąć konto „%@”?";
-"Resets %@" = "Reset %@";
+"Resets in %@" = "Reset za %@";
+"Resets in under a minute" = "Reset za chwilę";
 "Run claude auth login with CLAUDE_CONFIG_DIR set to this profile." = "Uruchom claude auth login z ustawionym CLAUDE_CONFIG_DIR tego profilu.";
 "Run claude auth login." = "Uruchom claude auth login.";
 "Save" = "Zapisz";
@@ -116,12 +117,10 @@
 "The request timed out." = "Przekroczono czas oczekiwania na odczyt.";
 "This plan did not return a percentage limit." = "Usługa nie zwróciła limitu procentowego dla tego planu.";
 "This provider supports up to two accounts." = "Możesz dodać do dwóch kont tej usługi.";
-"Today %@" = "Dziś %@";
 "Token saved in Keychain" = "Token zapisany w Pęku kluczy";
-"Tomorrow %@" = "Jutro %@";
 "Update agy to version 1.1.11 or later." = "Zaktualizuj agy do wersji 1.1.11 lub nowszej.";
 "Update Claude Code to read limits from the CLI." = "Zaktualizuj Claude Code, aby pobierać limity automatycznie.";
-"Use 1 to 6 letters, digits, or hyphens for the menu bar label." = "Skrót musi mieć od 1 do 6 liter, cyfr lub myślników.";
+"Use 1 to 6 letters, digits, or hyphens for the account label." = "Skrót musi mieć od 1 do 6 liter, cyfr lub myślników.";
 "Use a separate token for each account with this provider." = "Każde konto tej usługi musi używać osobnego tokenu.";
 "Use your Copilot CLI or GitHub CLI (gh) sign-in. You can also provide a token with Copilot access." = "Użyj lokalnego logowania Copilot CLI lub GitHub CLI (gh). Możesz też podać token z dostępem do Copilota.";
 "Waiting for first reading" = "Czeka na odczyt";

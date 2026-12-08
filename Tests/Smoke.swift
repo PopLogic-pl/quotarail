@@ -11,6 +11,7 @@ struct QuotaRailTests {
         try tests.testCopilotSupportsBothResponseShapes()
         try tests.testCopilotCLIReportsFiniteEntitlement()
         try tests.testMenuBarOrderingAndQuotaPairs()
+        tests.testResetCountdownAndSchedule()
         try tests.testCursorUsesPercentWithoutScalingTwice()
         try tests.testAntigravityUsesFractionAndIgnoresDisabledBuckets()
         try tests.testMultipleAccountsHaveIndependentSources()
@@ -18,7 +19,7 @@ struct QuotaRailTests {
         try tests.testRemovedProviderDoesNotDiscardSupportedAccounts()
         try await tests.testStartsEmptyAndKeepsUserAccounts()
         tests.testLocalization()
-        print("13 smoke checks passed (\(appLocale.identifier)).")
+        print("14 smoke checks passed (\(appLocale.identifier)).")
     }
 
     func testCodexParsesRemainingAndDistinctModelWindows() throws {
@@ -34,6 +35,7 @@ struct QuotaRailTests {
         """#.utf8))
         let reading = try QuotaParsers.codex(result)
         XCTAssertEqual(reading.quotas.map(\.value), ["86%", "0%", "100%"])
+        XCTAssertEqual(reading.quotas.map(\.cycle), [nil, .weekly, nil])
         XCTAssertEqual(reading.quotas.map(\.title), [tr("%lld hr", Int64(5)), tr("%lld days", Int64(7)), "Spark · " + tr("%lld hr", Int64(5))])
     }
 
@@ -120,6 +122,8 @@ struct QuotaRailTests {
         let copilot = Account(provider: .copilot)
         XCTAssertEqual(MenuBarReadout.ordered([copilot, work, codex, personal, antigravity, cursor]),
                        [personal, codex, cursor, antigravity, work, copilot])
+        XCTAssertEqual(MenuBarReadout.badges(for: [personal, codex, work]), [personal.id: 1, work.id: 2])
+        XCTAssertEqual(MenuBarReadout.badges(for: [work, codex]), [:])
         func quota(_ id: String, _ value: Double) -> Quota {
             Quota(id: id, title: id, remaining: value)!
         }
@@ -136,9 +140,29 @@ struct QuotaRailTests {
         XCTAssertEqual(MenuBarReadout.value(for: work, quotas: [quota("seven_day", 18)]), "–/18%")
     }
 
+    func testResetCountdownAndSchedule() {
+        let locale = Locale(identifier: "pl_PL")
+        let english = Locale(identifier: "en")
+        let now = ISO8601DateFormatter().date(from: "2026-12-09T00:00:00Z")!
+        let reset = now.addingTimeInterval(52 * 3_600)
+        XCTAssertEqual(QuotaReset.duration(to: reset, from: now, locale: locale), "2 dni i 4 godziny")
+        XCTAssertEqual(QuotaReset.duration(to: reset, from: now.addingTimeInterval(3_600), locale: english), "2 days, 3 hours")
+        XCTAssertEqual(QuotaReset.duration(to: reset, from: reset.addingTimeInterval(-59), locale: locale), nil)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let weekly = Quota(id: "weekly", title: "", remaining: 75, reset: reset, cycle: .weekly)!
+        let monthly = Quota(id: "total", title: "", remaining: 80, reset: reset, cycle: .monthly)!
+        let session = Quota(id: "five_hour", title: "", remaining: 90, reset: reset)!
+        XCTAssertEqual(QuotaReset.schedule(for: weekly, locale: locale, calendar: calendar), "Piątek · 4:00")
+        XCTAssertEqual(QuotaReset.schedule(for: monthly, locale: locale, calendar: calendar), "11 gru 2026 · 4:00")
+        XCTAssertEqual(QuotaReset.schedule(for: session, locale: locale, calendar: calendar), nil)
+    }
+
     func testCursorUsesPercentWithoutScalingTwice() throws {
         let cursor = Data(#"{"individualUsage":{"plan":{"enabled":true,"totalPercentUsed":28}}}"#.utf8)
-        try XCTAssertEqual(try QuotaParsers.cursor(cursor).quotas.map(\.remaining), [72])
+        let reading = try QuotaParsers.cursor(cursor)
+        XCTAssertEqual(reading.quotas.map(\.remaining), [72])
+        XCTAssertEqual(reading.quotas.map(\.cycle), [.monthly])
         XCTAssertThrowsError(try QuotaParsers.cursor(Data(#"{"individualUsage":{"plan":{"totalPercentUsed":false}}}"#.utf8)))
     }
 

@@ -26,7 +26,7 @@ struct AccountEditor: View {
                 VStack(alignment: .leading, spacing: 15) {
                     HStack(alignment: .top, spacing: 10) {
                         field(tr("Account name")) { TextField(tr("e.g. Personal"), text: $draft.name) }
-                        field(tr("Menu bar label")) { TextField(tr("e.g. Cx"), text: $draft.abbreviation) }
+                        field(tr("Account label")) { TextField(tr("e.g. Cx"), text: $draft.abbreviation) }
                             .frame(width: 105)
                     }
 
