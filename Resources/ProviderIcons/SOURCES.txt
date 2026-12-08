@@ -1,0 +1,10 @@
+Claude Code — Anthropic Clawd-Still.png, via the archived upstream asset:
+https://github.com/yucapro/clawdmeter-codex/tree/main/research/clawd-official
+Codex — OpenAI's official Codex VS Code extension icon:
+https://marketplace.visualstudio.com/items?itemName=openai.chatgpt
+Cursor — Cursor's official site icon:
+https://cursor.com/marketing-static/icon-192x192-light.png
+Antigravity — Google's official press assets:
+https://antigravity.google/press/
+GitHub Copilot — Primer Octicons, copilot-24:
+https://github.com/primer/octicons/blob/main/icons/copilot-24.svg

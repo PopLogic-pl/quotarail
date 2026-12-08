@@ -332,9 +332,19 @@ struct ProviderIcon: View {
 
     var body: some View {
         let color = Palette.provider(provider)
-        Image(systemName: provider.symbol)
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(color)
+        Group {
+            if let image = ProviderArtwork.image(for: provider) {
+                Image(nsImage: image)
+                    .resizable()
+                    .interpolation(provider == .claude ? .none : .high)
+                    .scaledToFit()
+                    .frame(width: 19, height: 19)
+            } else {
+                Image(systemName: provider.symbol)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(color)
+            }
+        }
             .frame(width: 31, height: 31)
             .background(color.opacity(0.11), in: RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(color.opacity(0.20)))
