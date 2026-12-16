@@ -78,7 +78,8 @@ enum QuotaParsers {
             if name == nil && isSession { id = "five_hour" }
             else if kind == "weekly_all" { id = "seven_day" }
             else if !isSession && name?.localizedCaseInsensitiveContains("Fable") == true { id = "fable-weekly" }
-            else { id = String(index) }
+            else if let name { id = "claude-" + (kind ?? (isSession ? "session" : "weekly")) + "-" + name }
+            else { id = kind ?? String(index) }
             return Quota(id: id, title: label, remaining: number(item["percent"]).map { 100 - $0 },
                          reset: isoDate(item["resets_at"]) ?? epoch(item["resets_at"]), cycle: isWeekly ? .weekly : nil)
         }

@@ -12,6 +12,7 @@ struct QuotaRailTests {
         try tests.testCopilotCLIReportsFiniteEntitlement()
         try tests.testMenuBarOrderingAndQuotaPairs()
         tests.testResetCountdownAndSchedule()
+        tests.testMenuBarSelectionAndGrouping()
         try tests.testCursorUsesPercentWithoutScalingTwice()
         try tests.testAntigravityUsesFractionAndIgnoresDisabledBuckets()
         try tests.testMultipleAccountsHaveIndependentSources()
@@ -19,7 +20,7 @@ struct QuotaRailTests {
         try tests.testRemovedProviderDoesNotDiscardSupportedAccounts()
         try await tests.testStartsEmptyAndKeepsUserAccounts()
         tests.testLocalization()
-        print("14 smoke checks passed (\(appLocale.identifier)).")
+        print("15 smoke checks passed (\(appLocale.identifier)).")
     }
 
     func testCodexParsesRemainingAndDistinctModelWindows() throws {
@@ -138,6 +139,20 @@ struct QuotaRailTests {
         XCTAssertEqual(MenuBarReadout.value(for: work, quotas: [quota("seven_day", 18), quota("five_hour", 72)]),
                        "72/18%")
         XCTAssertEqual(MenuBarReadout.value(for: work, quotas: [quota("seven_day", 18)]), "–/18%")
+    }
+
+    func testMenuBarSelectionAndGrouping() {
+        var personal = Account(provider: .claude)
+        let work = Account(provider: .claude, number: 2)
+        let codex = Account(provider: .codex)
+        personal.menuBarQuotaIDs = ["seven_day"]
+        personal.menuBarPosition = 3
+        let weekly = Quota(id: "seven_day", title: "", remaining: 35)!
+        let fable = Quota(id: "fable-weekly", title: "", remaining: 93)!
+        XCTAssertEqual(MenuBarReadout.value(for: personal, quotas: [weekly, fable]), "35%")
+        XCTAssertEqual(MenuBarReadout.accountGroups([personal, codex, work], combined: true), [[work, personal], [codex]])
+        XCTAssertEqual(MenuBarReadout.combinedValue(["35%", "–", "52/60%"], showsPercent: true), "35/–/52/60%")
+        XCTAssertEqual(MenuBarReadout.combinedValue(["35%", "52%"], showsPercent: false), "35/52")
     }
 
     func testResetCountdownAndSchedule() {

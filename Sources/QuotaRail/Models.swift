@@ -87,6 +87,8 @@ struct Account: Codable, Equatable, Identifiable, Sendable {
     var name: String
     var abbreviation: String
     var pinned = true
+    var menuBarQuotaIDs: [String]?
+    var menuBarPosition: Int?
     var path: String
 
     init(provider: Provider, number: Int = 1) {

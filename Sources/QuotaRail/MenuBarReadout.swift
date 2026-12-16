@@ -26,6 +26,26 @@ enum MenuBarReadout {
         }.map(\.element)
     }
 
+    static func accountGroups(_ accounts: [Account], combined: Bool) -> [[Account]] {
+        guard combined else { return accounts.map { [$0] } }
+        let byProvider = Dictionary(grouping: accounts, by: \.provider)
+        var seen = Set<Provider>()
+        return accounts.compactMap { account in
+            guard seen.insert(account.provider).inserted, let siblings = byProvider[account.provider] else { return nil }
+            return siblings.enumerated().sorted { lhs, rhs in
+                let left = lhs.element.menuBarPosition ?? 1
+                let right = rhs.element.menuBarPosition ?? 1
+                return left == right ? lhs.offset < rhs.offset : left < right
+            }.map(\.element)
+        }
+    }
+
+    static func combinedValue(_ values: [String], showsPercent: Bool) -> String {
+        let numbers = values.map { $0.hasSuffix("%") ? String($0.dropLast()) : $0 }
+        let suffix = showsPercent && values.contains(where: { $0.hasSuffix("%") }) ? "%" : ""
+        return numbers.joined(separator: "/") + suffix
+    }
+
     static func badges(for accounts: [Account]) -> [UUID: Int] {
         let grouped = Dictionary(grouping: accounts, by: \.provider)
         var badges: [UUID: Int] = [:]
@@ -39,6 +59,10 @@ enum MenuBarReadout {
 
     static func value(for account: Account, quotas: [Quota]) -> String {
         func quota(_ id: String) -> Quota? { quotas.first { $0.id == id } }
+        if let ids = account.menuBarQuotaIDs {
+            return combinedValue(ids.isEmpty ? ["–"] : ids.map { quota($0)?.value ?? "–" },
+                                 showsPercent: true)
+        }
         let weekly = quota("seven_day")
         let session = quota("five_hour")
 
@@ -58,6 +82,27 @@ enum MenuBarReadout {
             return pair(quota("gemini-5h"), quota("gemini-weekly"))
         case .copilot:
             return (quota("premium_interactions") ?? quota("premium_requests") ?? quotas.first)?.value ?? "–"
+        }
+    }
+
+    static func defaultQuotaIDs(for account: Account, quotas: [Quota]) -> [String] {
+        let available = Set(quotas.map(\.id))
+        let weekly = available.contains("seven_day") ? "seven_day" : nil
+        let session = available.contains("five_hour") ? "five_hour" : nil
+        switch group(of: account) {
+        case .claudePersonal:
+            return [weekly ?? session ?? "seven_day", "fable-weekly"]
+        case .claudeAdditional: return ["five_hour", "seven_day"]
+        case .codex:
+            return [["codex-primary", "codex-secondary"].first(where: available.contains)
+                    ?? quotas.first?.id ?? "codex-primary"]
+        case .cursor:
+            return available.contains("total") && !available.contains("auto") && !available.contains("api")
+                ? ["total"] : ["auto", "api"]
+        case .antigravity: return ["gemini-5h", "gemini-weekly"]
+        case .copilot:
+            return [["premium_interactions", "premium_requests"].first(where: available.contains)
+                    ?? quotas.first?.id ?? "premium_interactions"]
         }
     }
 

@@ -125,3 +125,9 @@
 "Use your Copilot CLI or GitHub CLI (gh) sign-in. You can also provide a token with Copilot access." = "Użyj lokalnego logowania Copilot CLI lub GitHub CLI (gh). Możesz też podać token z dostępem do Copilota.";
 "Waiting for first reading" = "Czeka na odczyt";
 "Show % in menu bar" = "Pokaż % na pasku";
+"Combine accounts by provider" = "Łącz konta tego samego dostawcy";
+"Limits in the menu bar" = "Limity na pasku";
+"Weekly" = "Tygodniowy";
+"Five-hour" = "Pięciogodzinny";
+"Change position in group" = "Zmień pozycję w grupie";
+"Position %lld" = "Pozycja %lld";

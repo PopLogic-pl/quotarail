@@ -108,16 +108,15 @@ private final class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate 
         ]
         title.append(NSAttributedString(string: "⟦ ", attributes: bracket))
         var descriptions: [String] = []
-        let accounts = store.pinned
-        let badges = MenuBarReadout.badges(for: accounts)
-        if accounts.isEmpty {
+        let groups = store.menuBarGroups
+        let badges = MenuBarReadout.badges(for: groups.flatMap { $0 })
+        if groups.isEmpty {
             title.append(NSAttributedString(string: tr("Agents"), attributes: [.font: small]))
         }
-        for (index, account) in accounts.enumerated() {
-            let quotas = store.freshQuotas(account)
-            let value = MenuBarReadout.value(for: account, quotas: quotas)
-            let displayValue = !store.showsPercentInMenuBar && value.hasSuffix("%")
-                ? String(value.dropLast()) : value
+        for (index, group) in groups.enumerated() {
+            guard let account = group.first else { continue }
+            let values = group.map { MenuBarReadout.value(for: $0, quotas: store.freshQuotas($0)) }
+            let displayValue = MenuBarReadout.combinedValue(values, showsPercent: store.showsPercentInMenuBar)
             if index > 0 {
                 title.append(NSAttributedString(string: " · ", attributes: [
                     .font: small, .foregroundColor: NSColor.secondaryLabelColor
@@ -125,7 +124,7 @@ private final class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate 
             }
             if let mark = MenuBarSymbols.marks[account.provider] {
                 title.append(mark)
-                if let badge = badges[account.id] {
+                if group.count == 1, let badge = badges[account.id] {
                     title.append(NSAttributedString(string: String(badge), attributes: [
                         .font: NSFont.monospacedDigitSystemFont(ofSize: 8, weight: .semibold),
                         .baselineOffset: 3
@@ -136,10 +135,10 @@ private final class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate 
             }
             title.append(NSAttributedString(string: " ", attributes: [.font: small]))
             title.append(NSAttributedString(string: displayValue, attributes: [.font: figures]))
-            let badge = badges[account.id].map { "\($0) · " } ?? ""
-            let identity = badge + account.provider.name + ", " + account.name + " (" + account.abbreviation + ")"
-            let detail = quotas.map { tr("%@: %@ remaining", $0.title, $0.value) }.joined(separator: ", ")
-            descriptions.append(identity + (detail.isEmpty ? ", " + (store.errors[account.id] ?? tr("No reading")) : ", " + detail))
+            for (account, value) in zip(group, values) {
+                let badge = badges[account.id].map { "\($0) · " } ?? ""
+                descriptions.append(badge + account.provider.name + ", " + account.name + ": " + value)
+            }
         }
         title.append(NSAttributedString(string: " ⟧", attributes: bracket))
         if !button.attributedTitle.isEqual(to: title) {

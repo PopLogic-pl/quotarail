@@ -36,6 +36,18 @@ struct AccountEditor: View {
                         .tint(Palette.mint)
                         .font(.system(size: 12, weight: .medium))
 
+                    if draft.pinned {
+                        VStack(alignment: .leading, spacing: 7) {
+                            Text(tr("Limits in the menu bar"))
+                                .font(.system(size: 14, weight: .semibold))
+                            ForEach(quotaOptions, id: \.id) { option in
+                                Toggle(option.title, isOn: quotaSelection(option.id))
+                                    .toggleStyle(.checkbox)
+                                    .controlSize(.small)
+                            }
+                        }
+                    }
+
                     Divider().overlay(Palette.border)
                     Text(tr("Quota source"))
                         .font(.system(size: 14, weight: .semibold))
@@ -139,6 +151,45 @@ struct AccountEditor: View {
                 .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Palette.border).allowsHitTesting(false))
                 .accessibilityLabel(title)
         }
+    }
+
+    private var quotaOptions: [Quota] {
+        var quotas = store.readings[draft.id]?.quotas ?? []
+        let standard: [(String, String)]
+        switch draft.provider {
+        case .claude:
+            standard = [("seven_day", tr("Weekly")),
+                        ("five_hour", tr("Five-hour")), ("fable-weekly", "Fable")]
+        case .codex:
+            standard = [("codex-primary", tr("Primary limit")),
+                        ("codex-secondary", tr("Secondary limit"))]
+        default:
+            standard = []
+        }
+        let knownIDs = Set(quotas.map(\.id))
+        for (id, title) in standard where !knownIDs.contains(id) {
+            if let quota = Quota(id: id, title: title, remaining: 0) { quotas.append(quota) }
+        }
+        let selected = draft.menuBarQuotaIDs ?? defaultQuotaIDs
+        let byID = Dictionary(uniqueKeysWithValues: quotas.map { ($0.id, $0) })
+        let selectedIDs = Set(selected)
+        return selected.compactMap { byID[$0] } + quotas.filter { !selectedIDs.contains($0.id) }
+
+    }
+
+    private func quotaSelection(_ id: String) -> Binding<Bool> {
+        Binding {
+            (draft.menuBarQuotaIDs ?? defaultQuotaIDs).contains(id)
+        } set: { enabled in
+            var ids = draft.menuBarQuotaIDs ?? defaultQuotaIDs
+            ids.removeAll { $0 == id }
+            if enabled { ids.append(id) }
+            draft.menuBarQuotaIDs = ids
+        }
+    }
+
+    private var defaultQuotaIDs: [String] {
+        MenuBarReadout.defaultQuotaIDs(for: draft, quotas: store.readings[draft.id]?.quotas ?? [])
     }
 
     private func choosePath() {

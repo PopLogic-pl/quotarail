@@ -67,7 +67,8 @@ struct Panel: View {
     }
 
     private var overview: some View {
-        let badges = MenuBarReadout.badges(for: store.pinned)
+        let groups = store.menuBarGroups
+        let badges = MenuBarReadout.badges(for: groups.flatMap { $0 })
         return VStack(spacing: 0) {
             header
             if !store.accounts.isEmpty {
@@ -98,6 +99,14 @@ struct Panel: View {
                 .padding(.bottom, 13)
             }
 
+            Toggle(tr("Combine accounts by provider"), isOn: $store.groupsMenuBarAccounts)
+                .toggleStyle(.checkbox)
+                .controlSize(.small)
+                .font(.system(size: 11))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, PanelLayout.inset)
+                .padding(.bottom, 10)
+
             if store.visible.isEmpty {
                 empty
             } else {
@@ -107,7 +116,9 @@ struct Panel: View {
                             AccountCard(account: account, quotas: store.quotas(account),
                                         reading: store.readings[account.id], error: store.errors[account.id],
                                         pending: store.pending.contains(account.id), now: store.now,
-                                        badge: badges[account.id]) {
+                                        badge: badges[account.id],
+                                        groupCount: groups.first(where: { $0.first?.provider == account.provider })?.count ?? 1,
+                                        move: { store.moveAccount(account, to: $0) }) {
                                 page = .edit(account, false)
                             }
                         }
@@ -242,6 +253,8 @@ private struct AccountCard: View {
     let pending: Bool
     let now: Date
     let badge: Int?
+    let groupCount: Int
+    let move: (Int) -> Void
     let edit: () -> Void
 
     var body: some View {
@@ -259,13 +272,28 @@ private struct AccountCard: View {
                 }
                 Spacer()
                 if let badge {
-                    Text(String(badge))
-                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(Palette.secondary)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 4)
-                        .background(Palette.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 5))
-                        .accessibilityLabel(tr("In the menu bar: %@", String(badge)))
+                    if groupCount > 1 {
+                        Menu {
+                            ForEach(1...groupCount, id: \.self) { position in
+                                Button(tr("Position %lld", Int64(position))) { move(position) }
+                                    .disabled(position == badge)
+                            }
+                        } label: {
+                            Label(String(badge), systemImage: "arrow.up.arrow.down")
+                                .font(.system(size: 10, weight: .semibold))
+                        }
+                        .fixedSize()
+                        .help(tr("Change position in group"))
+                        .accessibilityLabel(tr("Change position in group"))
+                    } else {
+                        Text(String(badge))
+                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(Palette.secondary)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 4)
+                            .background(Palette.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 5))
+                            .accessibilityLabel(tr("In the menu bar: %@", String(badge)))
+                    }
                 }
                 IconButton(symbol: "ellipsis", title: tr("Settings · %@ · %@", account.provider.name, account.name), action: edit)
             }

@@ -13,6 +13,9 @@ final class Store: ObservableObject {
     @Published var showsPercentInMenuBar: Bool {
         didSet { defaults.set(showsPercentInMenuBar, forKey: "showsPercentInMenuBar") }
     }
+    @Published var groupsMenuBarAccounts: Bool {
+        didSet { defaults.set(groupsMenuBarAccounts, forKey: "groupsMenuBarAccounts") }
+    }
     private let defaults: UserDefaults
     private var rerun = false
     private var revisions: [UUID: UUID] = [:]
@@ -20,6 +23,7 @@ final class Store: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        groupsMenuBarAccounts = defaults.bool(forKey: "groupsMenuBarAccounts")
         showsPercentInMenuBar = defaults.object(forKey: "showsPercentInMenuBar") as? Bool ?? true
         if let data = defaults.data(forKey: defaultsKey),
            let saved = try? JSONDecoder().decode([SavedAccount].self, from: data) {
@@ -29,6 +33,26 @@ final class Store: ObservableObject {
     }
 
     var pinned: [Account] { MenuBarReadout.ordered(accounts.filter(\.pinned)) }
+    var menuBarGroups: [[Account]] {
+        MenuBarReadout.accountGroups(pinned, combined: groupsMenuBarAccounts)
+    }
+
+    func moveAccount(_ account: Account, to position: Int) {
+        guard groupsMenuBarAccounts,
+              var group = menuBarGroups.first(where: { $0.contains(where: { $0.id == account.id }) }),
+              let source = group.firstIndex(where: { $0.id == account.id }),
+              (1...group.count).contains(position), source != position - 1 else { return }
+        let moved = group.remove(at: source)
+        group.insert(moved, at: position - 1)
+        let positions = Dictionary(uniqueKeysWithValues: group.enumerated().map { ($0.element.id, $0.offset + 1) })
+        accounts = accounts.map { account in
+            var account = account
+            if let position = positions[account.id] { account.menuBarPosition = position }
+            return account
+        }
+        persist()
+    }
+
     var visible: [Account] { filter == .pinned ? pinned : MenuBarReadout.ordered(accounts) }
     var refreshing: Bool { !pending.isEmpty }
 
