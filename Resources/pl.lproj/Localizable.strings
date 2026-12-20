@@ -131,3 +131,5 @@
 "Five-hour" = "Pięciogodzinny";
 "Change position in group" = "Zmień pozycję w grupie";
 "Position %lld" = "Pozycja %lld";
+
+"Claude Code did not report its sign-in status." = "Claude Code nie zwrócił informacji o logowaniu.";

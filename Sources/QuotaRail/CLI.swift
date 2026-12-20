@@ -59,10 +59,21 @@ enum CLI {
             } else {
                 env.removeValue(forKey: "CLAUDE_CONFIG_DIR")
             }
-            let auth = try Child(executable: binary, arguments: ["auth", "status", "--json"],
-                                 environment: env, timeout: 6)
-            let status = try? QuotaParsers.object(auth.allOutput())
-            guard status?["loggedIn"] as? Bool == true else {
+            func isLoggedIn() throws -> Bool {
+                let auth = try Child(executable: binary, arguments: ["auth", "status", "--json"],
+                                     environment: env, timeout: 6)
+                let status = try QuotaParsers.object(auth.allOutput())
+                guard let loggedIn = status["loggedIn"] as? Bool else {
+                    throw ReadError.unavailable(tr("Claude Code did not report its sign-in status."))
+                }
+                return loggedIn
+            }
+            var loggedIn = try isLoggedIn()
+            if !loggedIn, profile == nil {
+                env["CLAUDE_CONFIG_DIR"] = home + "/.claude"
+                loggedIn = try isLoggedIn()
+            }
+            guard loggedIn else {
                 let message = profile == nil
                     ? tr("Run claude auth login.")
                     : tr("Run claude auth login with CLAUDE_CONFIG_DIR set to this profile.")

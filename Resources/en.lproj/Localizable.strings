@@ -131,3 +131,5 @@
 "Five-hour" = "Five-hour";
 "Change position in group" = "Change position in group";
 "Position %lld" = "Position %lld";
+
+"Claude Code did not report its sign-in status." = "Claude Code did not report its sign-in status.";
