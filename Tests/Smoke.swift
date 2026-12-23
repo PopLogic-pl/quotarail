@@ -20,7 +20,8 @@ struct QuotaRailTests {
         try tests.testRemovedProviderDoesNotDiscardSupportedAccounts()
         try await tests.testStartsEmptyAndKeepsUserAccounts()
         tests.testLocalization()
-        print("15 smoke checks passed (\(appLocale.identifier)).")
+        try tests.testSavedListOrder()
+        print("16 smoke checks passed (\(appLocale.identifier)).")
     }
 
     func testCodexParsesRemainingAndDistinctModelWindows() throws {
@@ -155,6 +156,39 @@ struct QuotaRailTests {
         XCTAssertEqual(MenuBarReadout.combinedValue(["35%", "52%"], showsPercent: false), "35/52")
     }
 
+    @MainActor
+    func testSavedListOrder() throws {
+        let suite = "pl.poplogic.quotarail.test." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: "groupsMenuBarAccounts")
+        var first = Account(provider: .claude)
+        first.menuBarPosition = 2
+        var second = Account(provider: .claude, number: 2)
+        second.path = "~/.claude-other"
+        second.menuBarPosition = 1
+        second.menuBarQuotaIDs = ["seven_day", "five_hour"]
+        let codex = Account(provider: .codex)
+        var cursor = Account(provider: .cursor)
+        cursor.pinned = false
+        defaults.set(try JSONEncoder().encode([codex, first, cursor, second]), forKey: "trackedAccounts.v1")
+        let store = Store(defaults: defaults)
+        XCTAssertEqual(store.visible.map(\.id), [second.id, first.id, codex.id, cursor.id])
+        store.moveAccount(cursor, to: 0)
+        store.moveAccount(first, to: 1)
+        let restored = Store(defaults: defaults)
+        XCTAssertEqual(restored.visible.map(\.id), [cursor.id, first.id, second.id, codex.id])
+        restored.filter = .pinned
+        XCTAssertEqual(restored.visible.map(\.id), [first.id, second.id, codex.id])
+        XCTAssertEqual(restored.menuBarGroups.first?.map(\.id), [first.id, second.id])
+        restored.groupsMenuBarAccounts = false
+        XCTAssertEqual(restored.menuBarGroups.count, 3)
+        let weekly = Quota(id: "seven_day", title: tr("7 days"), remaining: 89)!
+        let session = Quota(id: "five_hour", title: "5 h", remaining: 0)!
+        XCTAssertEqual(MenuBarReadout.metrics(for: second, quotas: [weekly, session]).map(\.value), ["0%", "89%"])
+        XCTAssertEqual(MenuBarReadout.metrics(for: second, quotas: [weekly]).map(\.value), ["–", "89%"])
+    }
+
     func testResetCountdownAndSchedule() {
         let locale = Locale(identifier: "pl_PL")
         let english = Locale(identifier: "en")
@@ -261,6 +295,10 @@ struct QuotaRailTests {
     func testLocalization() {
         let language = CommandLine.arguments.last!
         XCTAssertEqual(appLocale.identifier, language)
+        XCTAssertEqual(tr("Reorder"), language == "pl" ? "Kolejność" : "Reorder")
+        let now = Date()
+        XCTAssertEqual(QuotaReset.compact(to: now.addingTimeInterval(187200), from: now),
+                       language == "pl" ? "za 2 dni 4 h" : "in 2 days 4 h")
         XCTAssertEqual(tr("Add account"), language == "pl" ? "Dodaj konto" : "Add account")
         XCTAssertEqual(tr("Account %lld", Int64(2)), language == "pl" ? "Konto 2" : "Account 2")
         XCTAssertEqual(tr("%@ remaining", "80%"), language == "pl" ? "80% pozostało" : "80% remaining")

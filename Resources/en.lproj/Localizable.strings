@@ -133,3 +133,14 @@
 "Position %lld" = "Position %lld";
 
 "Claude Code did not report its sign-in status." = "Claude Code did not report its sign-in status.";
+"Reorder" = "Reorder";
+"Group accounts" = "Group accounts";
+"Account order" = "Account order";
+"This order applies to the list and the menu bar." = "This order applies to the list and the menu bar.";
+"Move to top" = "Move to top";
+"Move up" = "Move up";
+"Move down" = "Move down";
+"In a moment" = "In a moment";
+"in %@" = "in %@";
+"day" = "day";
+"days" = "days";

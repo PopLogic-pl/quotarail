@@ -35,7 +35,7 @@ enum Palette {
 
 enum PanelLayout {
     static let width: CGFloat = 438
-    static let height: CGFloat = 560
+    static let height: CGFloat = 590
     static let inset: CGFloat = 22
 }
 
@@ -45,7 +45,7 @@ struct Panel: View {
     let quit: () -> Void
 
     enum Page {
-        case overview, providers, edit(Account, Bool)
+        case overview, providers, order, edit(Account, Bool)
     }
 
     var body: some View {
@@ -53,6 +53,7 @@ struct Panel: View {
             switch page {
             case .overview: overview
             case .providers: providerPicker
+            case .order: orderEditor
             case .edit(let account, let isNew):
                 AccountEditor(store: store, draft: account, isNew: isNew,
                               cancel: { page = isNew ? .providers : .overview },
@@ -67,9 +68,7 @@ struct Panel: View {
     }
 
     private var overview: some View {
-        let groups = store.menuBarGroups
-        let badges = MenuBarReadout.badges(for: groups.flatMap { $0 })
-        return VStack(spacing: 0) {
+        VStack(spacing: 0) {
             header
             if !store.accounts.isEmpty {
                 HStack(spacing: 7) {
@@ -88,44 +87,36 @@ struct Panel: View {
                         .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                     Spacer()
-                    Text(tr("REMAINING"))
-                        .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                        .tracking(1.1)
-                        .foregroundStyle(Palette.secondary)
-                        .padding(.trailing, 3)
-                        .accessibilityHidden(true)
+                    Button { page = .order } label: {
+                        Label(tr("Reorder"), systemImage: "arrow.up.arrow.down")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Palette.mint)
+                            .frame(height: 27)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(store.accounts.count < 2)
                 }
                 .padding(.horizontal, PanelLayout.inset)
-                .padding(.bottom, 13)
+                .padding(.bottom, 8)
             }
-
-            Toggle(tr("Combine accounts by provider"), isOn: $store.groupsMenuBarAccounts)
-                .toggleStyle(.checkbox)
-                .controlSize(.small)
-                .font(.system(size: 11))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, PanelLayout.inset)
-                .padding(.bottom, 10)
 
             if store.visible.isEmpty {
                 empty
             } else {
                 ScrollView {
-                    LazyVStack(spacing: 9) {
+                    VStack(spacing: 0) {
                         ForEach(store.visible) { account in
-                            AccountCard(account: account, quotas: store.quotas(account),
-                                        reading: store.readings[account.id], error: store.errors[account.id],
-                                        pending: store.pending.contains(account.id), now: store.now,
-                                        badge: badges[account.id],
-                                        groupCount: groups.first(where: { $0.first?.provider == account.provider })?.count ?? 1,
-                                        move: { store.moveAccount(account, to: $0) }) {
+                            Divider().overlay(Palette.border)
+                            AccountRow(account: account, quotas: store.quotas(account),
+                                       reading: store.readings[account.id], error: store.errors[account.id],
+                                       pending: store.pending.contains(account.id), now: store.now) {
                                 page = .edit(account, false)
                             }
                         }
                     }
                     .padding(.horizontal, PanelLayout.inset)
-                    .padding(.bottom, 13)
                 }
+                .id(store.filter)
                 .frame(maxHeight: .infinity)
             }
 
@@ -139,7 +130,14 @@ struct Panel: View {
                     .foregroundStyle(Palette.secondary)
                     .lineLimit(1)
                 Spacer()
-                Toggle(tr("Show % in menu bar"), isOn: $store.showsPercentInMenuBar)
+                Toggle(tr("Group accounts"), isOn: $store.groupsMenuBarAccounts)
+                    .toggleStyle(.checkbox)
+                    .controlSize(.small)
+                    .font(.system(size: 11))
+                    .help(tr("Combine accounts by provider"))
+                Toggle("%", isOn: $store.showsPercentInMenuBar)
+                    .help(tr("Show % in menu bar"))
+                    .accessibilityLabel(tr("Show % in menu bar"))
                     .toggleStyle(.checkbox)
                     .controlSize(.small)
                     .font(.system(size: 11))
@@ -150,7 +148,7 @@ struct Panel: View {
                 IconButton(symbol: "power", title: tr("Quit QuotaRail"), action: quit)
             }
             .padding(.horizontal, PanelLayout.inset)
-            .frame(height: 49)
+            .frame(height: 44)
             .overlay(alignment: .top) { Divider().overlay(Palette.border) }
         }
     }
@@ -186,8 +184,8 @@ struct Panel: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 12) {
-            Text(tr("Agent limits")).font(.system(size: 27, weight: .semibold))
-                .tracking(-0.65)
+            Text(tr("Agent limits")).font(.system(size: 23, weight: .semibold))
+                .tracking(-0.45)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 4)
             if !store.accounts.isEmpty {
@@ -198,8 +196,49 @@ struct Panel: View {
             }
         }
         .padding(.horizontal, PanelLayout.inset)
-        .padding(.top, 23)
-        .padding(.bottom, 20)
+        .padding(.top, 16)
+        .padding(.bottom, 10)
+    }
+
+    private var orderEditor: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            PageHeader(title: tr("Account order"), subtitle: tr("This order applies to the list and the menu bar."),
+                       back: { page = .overview })
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(Array(store.accounts.enumerated()), id: \.element.id) { index, account in
+                        HStack(spacing: 8) {
+                            Text(String(index + 1))
+                                .monospacedDigit()
+                                .foregroundStyle(Palette.secondary)
+                                .frame(width: 20)
+                            ProviderIcon(provider: account.provider)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(account.name).font(.system(size: 13, weight: .semibold))
+                                Text(account.provider.name).font(.system(size: 11))
+                                    .foregroundStyle(Palette.secondary)
+                            }
+                            .lineLimit(1)
+                            Spacer()
+                            IconButton(symbol: "arrow.up.to.line", title: tr("Move to top")) {
+                                store.moveAccount(account, to: 0)
+                            }.disabled(index == 0)
+                            IconButton(symbol: "chevron.up", title: tr("Move up")) {
+                                store.moveAccount(account, to: index - 1)
+                            }.disabled(index == 0)
+                            IconButton(symbol: "chevron.down", title: tr("Move down")) {
+                                store.moveAccount(account, to: index + 1)
+                            }.disabled(index == store.accounts.count - 1)
+                        }
+                        .frame(height: 52)
+                        Divider().overlay(Palette.border)
+                    }
+                }
+                .animation(.easeOut(duration: 0.16), value: store.accounts.map(\.id))
+            }
+        }
+        .padding(.horizontal, PanelLayout.inset)
+        .padding(.top, 20)
     }
 
     private var providerPicker: some View {
@@ -245,116 +284,120 @@ struct Panel: View {
     }
 }
 
-private struct AccountCard: View {
+private struct AccountRow: View {
     let account: Account
     let quotas: [Quota]
     let reading: Reading?
     let error: String?
     let pending: Bool
     let now: Date
-    let badge: Int?
-    let groupCount: Int
-    let move: (Int) -> Void
     let edit: () -> Void
 
     var body: some View {
-        VStack(spacing: 9) {
-            HStack(spacing: 9) {
-                ProviderIcon(provider: account.provider)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(account.provider.name)
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: edit) {
+                HStack(spacing: 8) {
+                    ProviderIcon(provider: account.provider)
+                        .scaleEffect(0.78)
+                        .frame(width: 24, height: 24)
+                    Text(account.name == tr("Primary") ? account.provider.name : account.name)
                         .font(.system(size: 13, weight: .semibold))
-                        .accessibilityAddTraits(.isHeader)
-                    Text(account.name)
-                        .font(.system(size: 11))
-                        .foregroundStyle(Palette.secondary)
-                        .lineLimit(1)
-                }
-                Spacer()
-                if let badge {
-                    if groupCount > 1 {
-                        Menu {
-                            ForEach(1...groupCount, id: \.self) { position in
-                                Button(tr("Position %lld", Int64(position))) { move(position) }
-                                    .disabled(position == badge)
-                            }
-                        } label: {
-                            Label(String(badge), systemImage: "arrow.up.arrow.down")
-                                .font(.system(size: 10, weight: .semibold))
-                        }
-                        .fixedSize()
-                        .help(tr("Change position in group"))
-                        .accessibilityLabel(tr("Change position in group"))
-                    } else {
-                        Text(String(badge))
-                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        .layoutPriority(1)
+                    if account.name != tr("Primary") {
+                        Text(account.provider.name)
+                            .font(.system(size: 11))
                             .foregroundStyle(Palette.secondary)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 4)
-                            .background(Palette.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 5))
-                            .accessibilityLabel(tr("In the menu bar: %@", String(badge)))
                     }
-                }
-                IconButton(symbol: "ellipsis", title: tr("Settings · %@ · %@", account.provider.name, account.name), action: edit)
-            }
-
-            if !quotas.isEmpty {
-                Divider().overlay(Palette.border)
-                ForEach(quotas) { quota in
-                    HStack(spacing: 8) {
-                        Text(quota.title)
-                            .font(.system(size: 12, weight: .medium))
-                            .lineLimit(1)
-                            .help(quota.title)
-                        Spacer(minLength: 2)
-                        if let reset = quota.reset {
-                            let locale = appLocale
-                            VStack(alignment: .trailing, spacing: 3) {
-                                if let duration = QuotaReset.duration(to: reset, from: now, locale: locale) {
-                                    Text(tr("Resets in %@", duration))
-                                        .foregroundStyle(Palette.text)
-                                } else {
-                                    Text(tr("Resets in under a minute"))
-                                        .foregroundStyle(Palette.text)
-                                }
-                                if let schedule = QuotaReset.schedule(for: quota, locale: locale) {
-                                    Text(schedule)
-                                        .foregroundStyle(Palette.secondary)
-                                }
-                            }
+                    Spacer(minLength: 0)
+                    if account.pinned {
+                        Image(systemName: "pin.fill")
                             .font(.system(size: 10))
-                            .fixedSize(horizontal: true, vertical: false)
-                        }
-                        Text(quota.value)
-                            .font(.system(size: 19, weight: .semibold, design: .monospaced))
-                            .tracking(-0.9)
-                            .foregroundStyle(error == nil ? Palette.quota(quota.remaining) : Palette.secondary)
-                            .frame(minWidth: 65, alignment: .trailing)
-                            .accessibilityLabel(tr("%@ remaining", quota.value))
+                            .foregroundStyle(Palette.mint)
+                            .accessibilityLabel(tr("Pinned"))
                     }
-                    .accessibilityElement(children: .combine)
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Palette.secondary)
+                        .frame(width: 22)
                 }
+                .lineLimit(1)
+                .frame(height: 28)
+                .contentShape(Rectangle())
             }
-
+            .buttonStyle(.plain)
+            .help(tr("Settings · %@ · %@", account.provider.name, account.name))
+            ForEach(orderedQuotas) { quota in
+                HStack(spacing: 5) {
+                    Text(shortTitle(quota))
+                        .font(.system(size: 11, weight: .medium))
+                        .minimumScaleFactor(0.90)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if let reset = quota.reset {
+                        Text(QuotaReset.compact(to: reset, from: now))
+                            .frame(width: 85, alignment: .trailing)
+                        Text(QuotaReset.compactSchedule(for: quota) ?? "")
+                            .foregroundStyle(Palette.secondary)
+                            .frame(width: 92, alignment: .trailing)
+                    }
+                    Text(quota.value)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(error == nil ? Palette.quota(quota.remaining) : Palette.secondary)
+                        .frame(width: 53, alignment: .trailing)
+                }
+                .font(.system(size: 11))
+                .monospacedDigit()
+                .lineLimit(1)
+                .frame(height: 20)
+                .padding(.leading, 32)
+                .accessibilityElement(children: .combine)
+                .help(detail(quota))
+            }
             if let error {
-                status(quotas.isEmpty ? error : tr("Last reading · %@", error), icon: "info.circle")
+                status(quotas.isEmpty ? error : tr("Last reading · %@", error))
             } else if quotas.isEmpty {
-                status(pending ? tr("Reading limits…") : tr("Waiting for first reading"), icon: "clock")
-            } else if account.provider == .claude, let reading {
-                status(tr("Reading · %@", PanelDate.observation(reading.observed, now: now)), icon: "terminal")
+                status(pending ? tr("Reading limits…") : tr("Waiting for first reading"))
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(Palette.surface, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.border))
+        .padding(.vertical, 5)
     }
 
-    private func status(_ text: String, icon: String) -> some View {
-        Label(text, systemImage: icon)
-            .font(.system(size: 10))
+    private var orderedQuotas: [Quota] {
+        guard account.provider == .antigravity else { return quotas }
+        var result = quotas
+        for weekly in quotas where weekly.id.hasSuffix("-weekly") {
+            let sessionID = String(weekly.id.dropLast("-weekly".count)) + "-5h"
+            if let week = result.firstIndex(of: weekly),
+               let session = result.firstIndex(where: { $0.id == sessionID }), session > week {
+                result.swapAt(week, session)
+            }
+        }
+        return result
+    }
+
+    private func shortTitle(_ quota: Quota) -> String {
+        quota.title.replacingOccurrences(of: "Gemini Models", with: "Gemini")
+            .replacingOccurrences(of: "Claude and GPT models", with: "Claude/GPT")
+            .replacingOccurrences(of: tr("5 hours"), with: "5 h")
+    }
+
+    private func detail(_ quota: Quota) -> String {
+        let locale = appLocale
+        var lines = [quota.title + " · " + quota.value]
+        if let reset = quota.reset {
+            let duration = QuotaReset.duration(to: reset, from: now, locale: locale)
+            lines.append(duration.map { tr("Resets in %@", $0) } ?? tr("Resets in under a minute"))
+            if let schedule = QuotaReset.schedule(for: quota, locale: locale) { lines.append(schedule) }
+        }
+        if let reading { lines.append(tr("Reading · %@", PanelDate.observation(reading.observed, now: now))) }
+        return lines.joined(separator: "\n")
+    }
+
+    private func status(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 11))
             .foregroundStyle(Palette.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 32)
+            .padding(.vertical, 4)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

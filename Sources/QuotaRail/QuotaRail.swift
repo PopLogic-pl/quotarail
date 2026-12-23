@@ -39,6 +39,7 @@ private final class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate 
     let store = Store()
     private let popover = NSPopover()
     private let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    private var lastReadout: [String] = []
     private var updates: AnyCancellable?
     private var timer: Timer?
     private var nextRefresh = Date()
@@ -100,6 +101,22 @@ private final class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate 
 
     private func updateTitle() {
         guard let button = status.button else { return }
+        let groups = store.menuBarGroups
+        let badges = MenuBarReadout.badges(for: groups.flatMap { $0 })
+        let showsPercent = store.showsPercentInMenuBar
+        let metrics = groups.map { group in
+            group.map { MenuBarReadout.metrics(for: $0, quotas: store.freshQuotas($0)) }
+        }
+        let descriptions = zip(groups, metrics).flatMap { group, readings in
+            zip(group, readings).map { account, values in
+                let badge = badges[account.id].map { "\($0) · " } ?? ""
+                let detail = values.map { $0.title + " " + $0.value }.joined(separator: ", ")
+                return badge + account.provider.name + ", " + account.name + ": " + detail
+            }
+        }
+        let readout = [String(showsPercent), String(store.groupsMenuBarAccounts)] + descriptions
+        guard readout != lastReadout else { return }
+        lastReadout = readout
         let title = NSMutableAttributedString(string: "")
         let small = NSFont.systemFont(ofSize: 10.5, weight: .medium)
         let figures = NSFont.monospacedDigitSystemFont(ofSize: 11.5, weight: .semibold)
@@ -107,16 +124,11 @@ private final class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate 
             .font: NSFont.systemFont(ofSize: 14, weight: .bold), .foregroundColor: NSColor.systemRed
         ]
         title.append(NSAttributedString(string: "⟦ ", attributes: bracket))
-        var descriptions: [String] = []
-        let groups = store.menuBarGroups
-        let badges = MenuBarReadout.badges(for: groups.flatMap { $0 })
         if groups.isEmpty {
             title.append(NSAttributedString(string: tr("Agents"), attributes: [.font: small]))
         }
         for (index, group) in groups.enumerated() {
             guard let account = group.first else { continue }
-            let values = group.map { MenuBarReadout.value(for: $0, quotas: store.freshQuotas($0)) }
-            let displayValue = MenuBarReadout.combinedValue(values, showsPercent: store.showsPercentInMenuBar)
             if index > 0 {
                 title.append(NSAttributedString(string: " · ", attributes: [
                     .font: small, .foregroundColor: NSColor.secondaryLabelColor
@@ -134,10 +146,18 @@ private final class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate 
                 title.append(NSAttributedString(string: account.abbreviation, attributes: [.font: small]))
             }
             title.append(NSAttributedString(string: " ", attributes: [.font: small]))
-            title.append(NSAttributedString(string: displayValue, attributes: [.font: figures]))
-            for (account, value) in zip(group, values) {
-                let badge = badges[account.id].map { "\($0) · " } ?? ""
-                descriptions.append(badge + account.provider.name + ", " + account.name + ": " + value)
+            for (position, values) in metrics[index].enumerated() {
+                if position > 0 {
+                    title.append(NSAttributedString(string: " │ ", attributes: [
+                        .font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor
+                    ]))
+                }
+                if values.count == 1 {
+                    let number = MenuBarReadout.combinedValue([values[0].value], showsPercent: showsPercent)
+                    title.append(NSAttributedString(string: number, attributes: [.font: figures]))
+                } else {
+                    title.append(MenuBarSymbols.stack(values, showsPercent: showsPercent))
+                }
             }
         }
         title.append(NSAttributedString(string: " ⟧", attributes: bracket))

@@ -30,30 +30,33 @@ final class Store: ObservableObject {
             accounts = saved.compactMap(\.value)
             if accounts.count != saved.count { persist() }
         }
+        if !defaults.bool(forKey: "usesListOrder") {
+            // Start with the user's existing menu order, including positions within groups.
+            let ordered = MenuBarReadout.ordered(accounts)
+            let groups = MenuBarReadout.accountGroups(ordered.filter(\.pinned), combined: groupsMenuBarAccounts)
+            accounts = groups.flatMap { $0 } + ordered.filter { !$0.pinned }
+            for index in accounts.indices { accounts[index].menuBarPosition = nil }
+            persist()
+            defaults.set(true, forKey: "usesListOrder")
+        }
     }
 
-    var pinned: [Account] { MenuBarReadout.ordered(accounts.filter(\.pinned)) }
+    var pinned: [Account] { accounts.filter(\.pinned) }
     var menuBarGroups: [[Account]] {
         MenuBarReadout.accountGroups(pinned, combined: groupsMenuBarAccounts)
     }
 
     func moveAccount(_ account: Account, to position: Int) {
-        guard groupsMenuBarAccounts,
-              var group = menuBarGroups.first(where: { $0.contains(where: { $0.id == account.id }) }),
-              let source = group.firstIndex(where: { $0.id == account.id }),
-              (1...group.count).contains(position), source != position - 1 else { return }
-        let moved = group.remove(at: source)
-        group.insert(moved, at: position - 1)
-        let positions = Dictionary(uniqueKeysWithValues: group.enumerated().map { ($0.element.id, $0.offset + 1) })
-        accounts = accounts.map { account in
-            var account = account
-            if let position = positions[account.id] { account.menuBarPosition = position }
-            return account
-        }
+        guard let source = accounts.firstIndex(where: { $0.id == account.id }),
+              accounts.indices.contains(position), source != position else { return }
+        var reordered = accounts
+        let moved = reordered.remove(at: source)
+        reordered.insert(moved, at: position)
+        accounts = reordered
         persist()
     }
 
-    var visible: [Account] { filter == .pinned ? pinned : MenuBarReadout.ordered(accounts) }
+    var visible: [Account] { filter == .pinned ? pinned : accounts }
     var refreshing: Bool { !pending.isEmpty }
 
     func quotas(_ account: Account) -> [Quota] {

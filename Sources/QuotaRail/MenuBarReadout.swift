@@ -57,32 +57,33 @@ enum MenuBarReadout {
         return badges
     }
 
-    static func value(for account: Account, quotas: [Quota]) -> String {
-        func quota(_ id: String) -> Quota? { quotas.first { $0.id == id } }
-        if let ids = account.menuBarQuotaIDs {
-            return combinedValue(ids.isEmpty ? ["–"] : ids.map { quota($0)?.value ?? "–" },
-                                 showsPercent: true)
-        }
-        let weekly = quota("seven_day")
-        let session = quota("five_hour")
+    struct Metric: Equatable {
+        let title: String
+        let value: String
+    }
 
-        switch group(of: account) {
-        case .claudePersonal:
-            let main = weekly ?? session
-            if let fable = quota("fable-weekly") { return pair(main, fable) }
-            return main?.value ?? "–"
-        case .claudeAdditional:
-            return pair(session, weekly)
-        case .codex:
-            return (quota("codex-primary") ?? quota("codex-secondary") ?? quotas.first)?.value ?? "–"
-        case .cursor:
-            if quota("auto") != nil || quota("api") != nil { return pair(quota("auto"), quota("api")) }
-            return quota("total")?.value ?? "–"
-        case .antigravity:
-            return pair(quota("gemini-5h"), quota("gemini-weekly"))
-        case .copilot:
-            return (quota("premium_interactions") ?? quota("premium_requests") ?? quotas.first)?.value ?? "–"
+    static func metrics(for account: Account, quotas: [Quota]) -> [Metric] {
+        var ids = account.menuBarQuotaIDs ?? defaultQuotaIDs(for: account, quotas: quotas)
+        // Keep session and week aligned even for profiles configured in reverse order.
+        if ids.contains("five_hour"), ids.contains("seven_day") {
+            ids.removeAll { $0 == "five_hour" || $0 == "seven_day" }
+            ids.insert(contentsOf: ["five_hour", "seven_day"], at: 0)
         }
+        let labels = ["five_hour": tr("5 hours"), "seven_day": tr("7 days"), "fable-weekly": "Fable",
+                      "auto": tr("Cursor models"), "api": tr("External models"),
+                      "gemini-5h": "Gemini · " + tr("5 hours"), "gemini-weekly": "Gemini · " + tr("7 days")]
+        let selected = ids.map { id in
+            let quota = quotas.first { $0.id == id }
+            return Metric(title: quota?.title ?? labels[id] ?? id, value: quota?.value ?? "–")
+        }
+        if selected.isEmpty || (account.menuBarQuotaIDs == nil && selected.allSatisfy({ $0.value == "–" })) {
+            return [Metric(title: tr("No reading"), value: "–")]
+        }
+        return selected
+    }
+
+    static func value(for account: Account, quotas: [Quota]) -> String {
+        combinedValue(metrics(for: account, quotas: quotas).map(\.value), showsPercent: true)
     }
 
     static func defaultQuotaIDs(for account: Account, quotas: [Quota]) -> [String] {
@@ -91,7 +92,7 @@ enum MenuBarReadout {
         let session = available.contains("five_hour") ? "five_hour" : nil
         switch group(of: account) {
         case .claudePersonal:
-            return [weekly ?? session ?? "seven_day", "fable-weekly"]
+            return [weekly ?? session ?? "seven_day"] + (available.contains("fable-weekly") || quotas.isEmpty ? ["fable-weekly"] : [])
         case .claudeAdditional: return ["five_hour", "seven_day"]
         case .codex:
             return [["codex-primary", "codex-secondary"].first(where: available.contains)
@@ -104,12 +105,5 @@ enum MenuBarReadout {
             return [["premium_interactions", "premium_requests"].first(where: available.contains)
                     ?? quotas.first?.id ?? "premium_interactions"]
         }
-    }
-
-    private static func pair(_ first: Quota?, _ second: Quota?) -> String {
-        guard first != nil || second != nil else { return "–" }
-        let left = first.map { String($0.value.dropLast()) } ?? "–"
-        let right = second.map { String($0.value.dropLast()) } ?? "–"
-        return left + "/" + right + "%"
     }
 }

@@ -133,3 +133,14 @@
 "Position %lld" = "Pozycja %lld";
 
 "Claude Code did not report its sign-in status." = "Claude Code nie zwrócił informacji o logowaniu.";
+"Reorder" = "Kolejność";
+"Group accounts" = "Łącz konta";
+"Account order" = "Kolejność kont";
+"This order applies to the list and the menu bar." = "Kolejność na liście i pasku menu.";
+"Move to top" = "Na początek";
+"Move up" = "W górę";
+"Move down" = "W dół";
+"In a moment" = "Za chwilę";
+"in %@" = "za %@";
+"day" = "dzień";
+"days" = "dni";

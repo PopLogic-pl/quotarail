@@ -24,3 +24,34 @@ enum MenuBarSymbols {
         return (provider, NSAttributedString(attachment: attachment))
     })
 }
+
+extension MenuBarSymbols {
+    static func stack(_ metrics: [MenuBarReadout.Metric], showsPercent: Bool) -> NSAttributedString {
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .semibold)
+        let labels = metrics.map { metric in
+            NSAttributedString(
+                string: MenuBarReadout.combinedValue([metric.value], showsPercent: showsPercent),
+                attributes: [.font: font, .foregroundColor: NSColor.labelColor]
+            )
+        }
+        let pairs = stride(from: 0, to: labels.count, by: 2).map { labels[$0...].prefix(2) }
+        let widths = pairs.map { pair in ceil(pair.map { $0.size().width }.max() ?? 0) }
+        let gap: CGFloat = 4
+        let width = widths.reduce(0, +) + gap * CGFloat(pairs.count - 1)
+        let size = NSSize(width: width, height: 22)
+        let attachment = NSTextAttachment()
+        attachment.image = NSImage(size: size, flipped: false) { _ in
+            var origin: CGFloat = 0
+            for (pair, width) in zip(pairs, widths) {
+                for (index, label) in pair.enumerated() {
+                    let x = origin + floor((width - label.size().width) / 2)
+                    label.draw(at: NSPoint(x: x, y: index == 0 ? 10 : 0))
+                }
+                origin += width + gap
+            }
+            return true
+        }
+        attachment.bounds = NSRect(origin: NSPoint(x: 0, y: -7), size: size)
+        return NSAttributedString(attachment: attachment)
+    }
+}

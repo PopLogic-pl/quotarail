@@ -6,7 +6,7 @@ See how much of your Claude Code, Codex, Cursor, Antigravity, and GitHub Copilot
 
 **[Download QuotaRail for macOS](https://github.com/PopLogic-pl/quotarail/releases/latest/download/QuotaRail-macOS.zip)** · [Releases and checksums](https://github.com/PopLogic-pl/quotarail/releases)
 
-<img src="assets/menu-bar.png" width="446" alt="QuotaRail menu bar showing remaining percentages for six sample accounts">
+<img src="assets/menu-bar.png" width="268" alt="QuotaRail menu bar showing remaining percentages for six sample accounts">
 
 <img src="assets/details.png" width="438" alt="English QuotaRail panel showing sample limits and reset times">
 
@@ -36,7 +36,9 @@ QuotaRail keeps account settings on your Mac and stores tokens you paste in macO
 
 ## Read the menu bar
 
-Each provider icon sits next to its **remaining** percentage. Numbered badges match accounts from the same provider to their cards. A slash separates two quota windows or pools. Use the account settings to pick which accounts appear in the bar.
+Each number shows the percentage **remaining**. Click an account name to choose which limits to display. When both Claude windows are selected, the 5-hour quota sits above the weekly quota. Hover over the menu bar to see the account names and quota labels.
+
+Use **Reorder** to move an account to the top or shift it one place at a time. The panel and menu bar follow the saved order. **Group accounts** gives each provider one icon and each account its own column. Clear **%** to save space.
 
 Click the bar for reset countdowns. Weekly quotas also show the weekday and time. Cursor shows the date and time of its monthly reset.
 
